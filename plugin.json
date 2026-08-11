@@ -2,7 +2,7 @@
   "id": "graph",
   "name": "Storage Graph",
   "description": "Visualizes your disk space topology as an interactive SVG graph.",
-  "version": "0.4.19",
+  "version": "0.4.20",
   "author": "Algosculptor",
   "entry": "index.js"
 }

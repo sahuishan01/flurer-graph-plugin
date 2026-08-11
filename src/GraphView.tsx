@@ -115,6 +115,12 @@ export function GraphView(props: GraphViewProps) {
   const [undoStack, setUndoStack] = createSignal<GraphSnapshot[]>([]);
   const [redoStack, setRedoStack] = createSignal<GraphSnapshot[]>([]);
 
+  // path -> hex color, same map the file list/sidebar in the core app read
+  // from Settings — fetched once here rather than threaded in as a prop
+  // since the graph plugin runs sandboxed (window.TauriCore only) with no
+  // direct access to the host app's settings store.
+  const [folderColors, setFolderColors] = createSignal<Record<string, string>>({});
+
   function currentSnapshot(): GraphSnapshot {
     return { roots: roots(), pan: pan(), zoom: zoom(), nodeOverrides: nodeOverrides() };
   }
@@ -182,6 +188,15 @@ export function GraphView(props: GraphViewProps) {
       setError(String(err));
     } finally {
       setLoading(false);
+    }
+  });
+
+  onMount(async () => {
+    try {
+      const settings = await invoke<{ folderColors?: Record<string, string> }>("get_settings");
+      setFolderColors(settings.folderColors ?? {});
+    } catch {
+      // Non-fatal — nodes just render without color dots.
     }
   });
 
@@ -711,6 +726,9 @@ export function GraphView(props: GraphViewProps) {
                 <foreignObject width={NODE_WIDTH} height={NODE_HEIGHT}>
                   <div class="graph-node-body">
                     {nodeIcon(p.node.kind)}
+                    <Show when={p.node.path && folderColors()[p.node.path]}>
+                      {(color) => <span class="graph-node-color-dot" style={{ background: color() }} title="Color tag" />}
+                    </Show>
                     <span class="graph-node-label">{p.node.label}</span>
                     <Show when={p.node.loading}>
                       <span class="graph-node-spinner" />
